@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build Your Own Adventure</title>
+<style>
+  :root {
+    --bg: #0f1420;
+    --card-bg: #1a2036;
+    --card-border: #2f3a5c;
+    --accent: #ff9d4d;
+    --accent-glow: rgba(255, 157, 77, 0.4);
+    --accent2: #5b7cff;
+    --text: #eef1fb;
+    --text-dim: #8b93b8;
+    --good: #35d488;
+    --neutral: #f5d547;
+    --rough: #ff5d6c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh; padding: 24px 14px 60px;
+  }
+  .app { width: 100%; max-width: 720px; margin: 0 auto; }
+
+  h1 { font-size: 26px; margin: 0 0 4px; font-weight: 800; text-align: center; }
+  .sub { color: var(--text-dim); font-size: 15px; margin-bottom: 22px; text-align: center; }
+
+  .toolbar { display: flex; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; justify-content: center; }
+  .tool-btn {
+    padding: 10px 18px; border-radius: 999px; border: 1px solid var(--card-border);
+    background: var(--card-bg); color: var(--text); font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .tool-btn.primary { background: var(--accent2); border: none; }
+
+  .card {
+    background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px;
+    padding: 18px; margin-bottom: 16px;
+  }
+  .card-label {
+    font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim);
+    font-weight: 700; margin-bottom: 10px;
+  }
+  input[type=text], textarea {
+    width: 100%; background: #10152633; background: #0f1420; border: 1px solid var(--card-border);
+    border-radius: 10px; color: var(--text); font-family: inherit; font-size: 15px;
+    padding: 10px 12px; resize: vertical;
+  }
+  input[type=text]:focus, textarea:focus { outline: none; border-color: var(--accent2); }
+  textarea { min-height: 56px; }
+  label.field-label { display: block; font-size: 13px; color: var(--text-dim); margin: 10px 0 4px; }
+
+  .branch-wrap { margin-top: 14px; padding-left: 18px; border-left: 3px solid var(--card-border); }
+  .branch-wrap.optionA { border-left-color: var(--accent2); }
+  .branch-wrap.optionB { border-left-color: var(--accent); }
+  .branch-tag {
+    display: inline-block; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .branch-tag.optionA { background: rgba(91,124,255,0.18); color: var(--accent2); }
+  .branch-tag.optionB { background: rgba(255,157,77,0.18); color: var(--accent); }
+
+  .type-choice-row { display: flex; gap: 10px; margin-top: 6px; }
+  .type-btn {
+    flex: 1; padding: 12px; border-radius: 12px; border: 1px dashed var(--card-border);
+    background: transparent; color: var(--text-dim); font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .type-btn:hover { border-color: var(--accent2); color: var(--text); }
+
+  .ending-card { border-radius: 12px; padding: 14px; margin-top: 6px; }
+  .ending-card.good { background: rgba(53,212,136,0.10); border: 1px solid rgba(53,212,136,0.4); }
+  .ending-card.neutral { background: rgba(245,213,71,0.10); border: 1px solid rgba(245,213,71,0.4); }
+  .ending-card.rough { background: rgba(255,93,108,0.10); border: 1px solid rgba(255,93,108,0.4); }
+
+  .tag-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .tag-btn {
+    flex: 1; padding: 8px; border-radius: 999px; border: 1px solid var(--card-border);
+    background: transparent; font-size: 13px; font-weight: 800; cursor: pointer; color: var(--text-dim);
+  }
+  .tag-btn.good.active { background: rgba(53,212,136,0.25); color: var(--good); border-color: var(--good); }
+  .tag-btn.neutral.active { background: rgba(245,213,71,0.25); color: var(--neutral); border-color: var(--neutral); }
+  .tag-btn.rough.active { background: rgba(255,93,108,0.25); color: var(--rough); border-color: var(--rough); }
+
+  .reset-link { color: var(--text-dim); font-size: 12px; text-align: right; display: block; margin-top: -6px; cursor: pointer; text-decoration: underline; }
+
+  .footer-note { text-align: center; color: var(--text-dim); font-size: 13px; margin-top: 10px; line-height: 1.5; }
+
+  @media print {
+    body { background: white; color: black; padding: 0; }
+    .toolbar, .type-choice-row, .tag-row .tag-btn:not(.active), .reset-link, .footer-note { display: none !important; }
+    .card, .ending-card { background: white !important; border: 1px solid #999 !important; page-break-inside: avoid; }
+    input[type=text], textarea { border: none !important; background: white !important; color: black !important; }
+    .card-label, label.field-label { color: #555 !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🌳 Build Your Own Adventure</h1>
+  <div class="sub">Fill in each box — watch your story's branches take shape below.</div>
+
+  <div class="toolbar">
+    <button class="tool-btn primary" id="printBtn">🖨️ Print My Story</button>
+    <button class="tool-btn" id="copyBtn">📋 Copy as Text</button>
+  </div>
+
+  <div class="card">
+    <div class="card-label">The Basics</div>
+    <label class="field-label">What's your story about? (sport, setting, main character)</label>
+    <textarea id="theme" placeholder="e.g. A soccer player's championship game day..."></textarea>
+    <label class="field-label">Opening scene — where are we, what's happening right when the story starts?</label>
+    <textarea id="opening" placeholder="Set the scene..."></textarea>
+  </div>
+
+  <div id="tree"></div>
+
+  <div class="footer-note">Every box where the story splits in two is exactly like an if/else in code — one path runs, or the other does, depending on what's chosen.</div>
+</div>
+
+<script>
+function makeNode() {
+  return {
+    choiceLabel: "",
+    optA: "", optB: "",
+    childA: null, childB: null, // set to makeNode() if that branch becomes another choice
+    endingA: null, endingB: null // set to {text, tag} if that branch becomes an ending
+  };
+}
+
+const state = {
+  theme: "", opening: "",
+  root: makeNode()
+};
+
+document.getElementById("theme").addEventListener("input", e => state.theme = e.target.value);
+document.getElementById("opening").addEventListener("input", e => state.opening = e.target.value);
+
+const treeEl = document.getElementById("tree");
+
+function renderEndingCard(node, key, side) {
+  const ending = node[key] || { text: "", tag: "" };
+  node[key] = ending;
+  const wrap = document.createElement("div");
+  wrap.className = "ending-card " + (ending.tag || "");
+  wrap.innerHTML = `
+    <div class="card-label">Ending</div>
+    <div class="tag-row">
+      <button class="tag-btn good ${ending.tag === "good" ? "active" : ""}" data-tag="good">Great</button>
+      <button class="tag-btn neutral ${ending.tag === "neutral" ? "active" : ""}" data-tag="neutral">Neutral</button>
+      <button class="tag-btn rough ${ending.tag === "rough" ? "active" : ""}" data-tag="rough">Rough</button>
+    </div>
+    <textarea placeholder="What happens? How does the story end here?">${ending.text}</textarea>
+    <span class="reset-link" data-reset="1">change this branch</span>
+  `;
+  wrap.querySelectorAll(".tag-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      ending.tag = btn.dataset.tag;
+      renderTree();
+    });
+  });
+  wrap.querySelector("textarea").addEventListener("input", e => { ending.text = e.target.value; });
+  wrap.querySelector("[data-reset]").addEventListener("click", () => {
+    node[key] = null;
+    renderTree();
+  });
+  return wrap;
+}
+
+function renderChoicePrompt(node, childKey, endingKey, side) {
+  const wrap = document.createElement("div");
+  wrap.className = "type-choice-row";
+  wrap.innerHTML = `
+    <button class="type-btn" data-action="choice">+ Lead to another choice</button>
+    <button class="type-btn" data-action="ending">+ Mark as an ending</button>
+  `;
+  wrap.querySelector('[data-action="choice"]').addEventListener("click", () => {
+    node[childKey] = makeNode();
+    renderTree();
+  });
+  wrap.querySelector('[data-action="ending"]').addEventListener("click", () => {
+    node[endingKey] = { text: "", tag: "" };
+    renderTree();
+  });
+  return wrap;
+}
+
+function renderBranch(node, side) {
+  const branchWrap = document.createElement("div");
+  branchWrap.className = "branch-wrap " + side;
+
+  const tag = document.createElement("div");
+  tag.className = "branch-tag " + side;
+  tag.textContent = side === "optionA" ? "If they pick Option A →" : "If they pick Option B →";
+  branchWrap.appendChild(tag);
+
+  const childKey = side === "optionA" ? "childA" : "childB";
+  const endingKey = side === "optionA" ? "endingA" : "endingB";
+
+  if (node[childKey]) {
+    branchWrap.appendChild(renderChoiceCard(node[childKey]));
+  } else if (node[endingKey]) {
+    branchWrap.appendChild(renderEndingCard(node, endingKey, side));
+  } else {
+    branchWrap.appendChild(renderChoicePrompt(node, childKey, endingKey, side));
+  }
+
+  return branchWrap;
+}
+
+function renderChoiceCard(node) {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `
+    <div class="card-label">Choice Point</div>
+    <label class="field-label">What's the decision?</label>
+    <textarea class="choiceLabel" placeholder="e.g. Take the shortcut, or wait it out?">${node.choiceLabel}</textarea>
+    <label class="field-label">Option A</label>
+    <input type="text" class="optA" value="${node.optA.replace(/"/g, '&quot;')}" placeholder="First option..." />
+    <label class="field-label">Option B</label>
+    <input type="text" class="optB" value="${node.optB.replace(/"/g, '&quot;')}" placeholder="Second option..." />
+  `;
+  card.querySelector(".choiceLabel").addEventListener("input", e => node.choiceLabel = e.target.value);
+  card.querySelector(".optA").addEventListener("input", e => node.optA = e.target.value);
+  card.querySelector(".optB").addEventListener("input", e => node.optB = e.target.value);
+
+  card.appendChild(renderBranch(node, "optionA"));
+  card.appendChild(renderBranch(node, "optionB"));
+  return card;
+}
+
+function renderTree() {
+  treeEl.innerHTML = "";
+  treeEl.appendChild(renderChoiceCard(state.root));
+}
+
+function buildTextSummary() {
+  let lines = [];
+  lines.push("MY CHOOSE YOUR OWN ADVENTURE");
+  lines.push("");
+  lines.push("Story: " + (state.theme || "(not filled in yet)"));
+  lines.push("");
+  lines.push("Opening Scene: " + (state.opening || "(not filled in yet)"));
+  lines.push("");
+
+  function walk(node, depth) {
+    const indent = "  ".repeat(depth);
+    lines.push(indent + "CHOICE: " + (node.choiceLabel || "(not filled in yet)"));
+    lines.push(indent + "  Option A: " + (node.optA || "(blank)"));
+    if (node.childA) { walk(node.childA, depth + 2); }
+    else if (node.endingA) { lines.push(indent + "    -> ENDING (" + (node.endingA.tag || "untagged") + "): " + (node.endingA.text || "(blank)")); }
+    else { lines.push(indent + "    -> (not built out yet)"); }
+    lines.push(indent + "  Option B: " + (node.optB || "(blank)"));
+    if (node.childB) { walk(node.childB, depth + 2); }
+    else if (node.endingB) { lines.push(indent + "    -> ENDING (" + (node.endingB.tag || "untagged") + "): " + (node.endingB.text || "(blank)")); }
+    else { lines.push(indent + "    -> (not built out yet)"); }
+  }
+  walk(state.root, 0);
+  return lines.join("\n");
+}
+
+document.getElementById("printBtn").addEventListener("click", () => window.print());
+document.getElementById("copyBtn").addEventListener("click", () => {
+  const text = buildTextSummary();
+  navigator.clipboard.writeText(text).then(() => {
+    alert("Copied! You can paste this into a doc to keep working at home.");
+  }).catch(() => {
+    alert("Couldn't copy automatically — here's your story text:\n\n" + text);
+  });
+});
+
+renderTree();
+</script>
+</body>
+</html>
